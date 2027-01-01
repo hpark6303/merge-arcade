@@ -250,10 +250,10 @@
     .bottom-dock {
       position: relative; z-index: 10; flex: 0 0 auto;
       padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      display: flex; justify-content: center;
     }
     .tool-btn {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
+      min-width: 196px; display: flex; align-items: center; justify-content: center; gap: 8px;
       padding: 13px; border-radius: 18px; border: 2px solid rgba(191,219,254,0.45);
       background: linear-gradient(180deg, #4b74eb 0%, #2b4db8 100%);
       box-shadow: 0 5px 0 #152a75, inset 0 1.5px 0 rgba(255,255,255,0.38);
@@ -412,9 +412,6 @@
       </main>
 
       <section class="bottom-dock">
-        <button id="btnShuffle" type="button" class="tool-btn">
-          <span>🔀 SHUFFLE</span><span id="shuffleCnt" class="tool-cnt">1</span>
-        </button>
         <button id="btnHammer" type="button" class="tool-btn">
           <span>🔨 SMASH</span><span id="hammerCnt" class="tool-cnt">1</span>
         </button>
@@ -523,7 +520,7 @@
   (() => {
     'use strict';
     const GRID = 5, STORE_KEY = 'ml_store_v2';
-    const CLASSIC_START_MOVES = 20, CLASSIC_MAX_MOVES = 25;
+    const CLASSIC_START_MOVES = 16, CLASSIC_MAX_MOVES = 22;
 
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -631,7 +628,7 @@
     let rng = Math.random;
     let board = []; // 5x5 { r, c, val, ice: bool, yOff, yVel, squash }
     let score = 0, displayScore = 0, maxNodeVal = 16, loopsCount = 0, bestChain = 0;
-    let feverPct = 0, feverMovesLeft = 0, shuffles = 1, hammers = 1, hammerMode = false;
+    let feverPct = 0, feverMovesLeft = 0, hammers = 1, hammerMode = false;
     let revivedOnce = false, isNewBest = false, isGameOver = false, isBusy = false, showTutorialHand = false;
     let runStartBest = 0, pbHotAnnounced = false, adBoostersUsed = 0;
     const isPbPeakZone = () => mode === 'classic' && runStartBest >= 300 && score >= runStartBest * 0.85;
@@ -653,7 +650,6 @@
     const goalBar = document.getElementById('goalBar');
     const feverFill = document.getElementById('feverFill');
     const resultBubble = document.getElementById('resultBubble');
-    const btnShuffle = document.getElementById('btnShuffle');
     const btnHammer = document.getElementById('btnHammer');
 
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -770,9 +766,9 @@
         if (sample && sample.val > 0 && sample.val <= 16) return sample.val;
       }
       const r = rng();
-      if (maxNodeVal >= 512) return r < 0.24 ? 4 : (r < 0.58 ? 8 : (r < 0.86 ? 16 : 32));
-      if (maxNodeVal >= 128) return r < 0.30 ? 2 : (r < 0.64 ? 4 : (r < 0.88 ? 8 : 16));
-      return r < 0.42 ? 2 : (r < 0.78 ? 4 : 8);
+      if (maxNodeVal >= 512) return r < 0.22 ? 4 : (r < 0.56 ? 8 : (r < 0.86 ? 16 : 32));
+      if (maxNodeVal >= 128) return r < 0.26 ? 2 : (r < 0.60 ? 4 : (r < 0.86 ? 8 : 16));
+      return r < 0.34 ? 2 : (r < 0.68 ? 4 : (r < 0.90 ? 8 : 16));
     }
 
     function renderGoalsHUD() {
@@ -821,13 +817,9 @@
       appEl.classList.toggle('danger', movesLeft <= 4 && !isGameOver && curScreen === 'game');
       feverFill.style.width = `${inFever ? (feverMovesLeft / 3) * 100 : Math.min(100, feverPct)}%`;
 
-      const canAdShuffle = shuffles <= 0 && adBoostersUsed < 2;
       const canAdHammer = hammers <= 0 && adBoostersUsed < 2;
-      document.getElementById('shuffleCnt').textContent = canAdShuffle ? '▶' : shuffles;
       document.getElementById('hammerCnt').textContent = canAdHammer ? '▶' : hammers;
-      btnShuffle.disabled = (shuffles <= 0 && !canAdShuffle) || isGameOver || isBusy;
       btnHammer.disabled = (hammers <= 0 && !canAdHammer) || isGameOver || isBusy;
-      btnShuffle.classList.toggle('ad-refill', canAdShuffle && !isGameOver);
       btnHammer.classList.toggle('ad-refill', canAdHammer && !isGameOver && !hammerMode);
       btnHammer.classList.toggle('active-hammer', hammerMode);
 
@@ -866,7 +858,7 @@
       if (mode !== 'classic' || isGameOver) return;
       profile.classicSave = {
         vals: board.map(r => r.map(c => c.val)),
-        score, movesLeft, maxNodeVal, loopsCount, bestChain, feverPct, feverMovesLeft, shuffles, hammers, revivedOnce,
+        score, movesLeft, maxNodeVal, loopsCount, bestChain, feverPct, feverMovesLeft, hammers, revivedOnce,
         runStartBest, pbHotAnnounced, adBoostersUsed
       };
       persistProfile();
@@ -934,7 +926,6 @@
             }
             board[jr][jc].val = 0; swept++;
           }
-          if (shuffles < 2) shuffles++;
         }
         addGoalProgress('reach', 1, resultVal);
         if (iceBroken > 0) addGoalProgress('ice', iceBroken);
@@ -1088,8 +1079,9 @@
       if (isAdventureWon()) { triggerAdventureWin(); return; }
       if (movesLeft <= 0) { openReviveOrGameOver(); return; }
       if (!hasAnyValidMove()) {
-        if (shuffles > 0 || hammers > 0) { showToast('USE 🔀 OR 🔨!'); updateHUD(); return; }
-        openReviveOrGameOver();
+        // Automatic board reshuffle if zero moves remain (no manual shuffle clutter!)
+        doShuffle();
+        showToast('AUTO SHUFFLED!');
       }
     }
 
@@ -1099,14 +1091,12 @@
       revivedOnce = true;
       const bonusMoves = mode === 'classic' ? 8 : 6;
       movesLeft = mode === 'classic' ? Math.min(CLASSIC_MAX_MOVES, movesLeft + bonusMoves) : movesLeft + bonusMoves;
-      doShuffle(true);
-      shuffles = Math.max(shuffles, 1);
+      doShuffle();
       floatTexts.push({ x: canvasW / 2, y: canvasH / 2, text: `+${bonusMoves} MOVES!`, color: '#4ade80', life: 1.4 });
       sfx.win(); vib([20, 20, 30]); updateHUD();
     }
 
-    function doShuffle(free = false) {
-      if (!free) shuffles--;
+    function doShuffle() {
       hammerMode = false;
       const flat = [];
       for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) flat.push(board[r][c].val);
@@ -1376,7 +1366,7 @@
     function resetRunVars() {
       if (reviveCountdownTimer) { clearInterval(reviveCountdownTimer); reviveCountdownTimer = null; }
       score = 0; displayScore = 0; maxNodeVal = 16; loopsCount = 0; bestChain = 0;
-      feverPct = 0; feverMovesLeft = 0; shuffles = 1; hammers = 1; hammerMode = false;
+      feverPct = 0; feverMovesLeft = 0; hammers = 1; hammerMode = false;
       revivedOnce = false; isNewBest = false; isGameOver = false; isBusy = false; showTutorialHand = false;
       runStartBest = profile.best; pbHotAnnounced = false; adBoostersUsed = 0;
       chain = []; loopClosed = false; loopCloseIdx = -1; previewTrashIds.clear();
@@ -1385,22 +1375,25 @@
 
     function startClassic(resume = true) {
       mode = 'classic'; curLevelCfg = null; advGoals = []; rng = Math.random;
-      resetRunVars(); movesLeft = CLASSIC_START_MOVES; maxNodeVal = 8; showScreen('game');
+      resetRunVars(); movesLeft = CLASSIC_START_MOVES; maxNodeVal = 16; showScreen('game');
       if (resume && profile.classicSave && Array.isArray(profile.classicSave.vals) && typeof profile.classicSave.movesLeft === 'number') {
         const s = profile.classicSave;
         board = Array.from({ length: GRID }, (_, r) =>
           Array.from({ length: GRID }, (_, c) => ({ r, c, val: s.vals[r][c], ice: false, yOff: 0, yVel: 0, squash: 0 }))
         );
-        score = s.score || 0; displayScore = score; movesLeft = s.movesLeft; maxNodeVal = s.maxNodeVal || 8;
+        score = s.score || 0; displayScore = score; movesLeft = s.movesLeft; maxNodeVal = s.maxNodeVal || 16;
         loopsCount = s.loopsCount || 0; bestChain = s.bestChain || 0;
         feverPct = s.feverPct || 0; feverMovesLeft = s.feverMovesLeft || 0;
-        shuffles = s.shuffles ?? 1; hammers = s.hammers ?? 1; revivedOnce = !!s.revivedOnce;
+        hammers = s.hammers ?? 1; revivedOnce = !!s.revivedOnce;
         runStartBest = s.runStartBest ?? profile.best; pbHotAnnounced = !!s.pbHotAnnounced; adBoostersUsed = s.adBoostersUsed || 0;
         updateHUD(); return;
       }
       board = Array.from({ length: GRID }, (_, r) =>
         Array.from({ length: GRID }, (_, c) => ({ r, c, val: spawnChipVal(), ice: false, yOff: -(r + 1) * 18, yVel: 0, squash: 0 }))
       );
+      // Hot opening center cluster: immediate 4->4->8->16 ladder & 2x2 loop potential on Turn 1!
+      board[1][1].val = 4; board[1][2].val = 4; board[2][1].val = 4;
+      board[2][2].val = 8; board[2][3].val = 16;
       if (!hasAnyValidMove()) board[2][2].val = board[2][3].val;
       saveClassic(); updateHUD();
     }
@@ -1484,16 +1477,6 @@
       }, () => showToast('NO PURCHASES FOUND'));
     });
 
-    btnShuffle.addEventListener('click', () => {
-      sfx.unlock(); if (isGameOver || isBusy) return;
-      if (shuffles > 0) { sfx.loopReady(); vib(18); doShuffle(false); }
-      else if (adBoostersUsed < 2) {
-        window.StoreBridge.showRewardedAd('shuffle_refill', () => {
-          adBoostersUsed++; sfx.loopReady(); vib(18); doShuffle(true);
-          floatTexts.push({ x: canvasW / 2, y: canvasH / 2, text: 'SHUFFLED!', color: '#fef08a', life: 1.1 });
-        }, () => {});
-      }
-    });
     btnHammer.addEventListener('click', () => {
       sfx.unlock(); if (isGameOver || isBusy) return;
       if (hammers > 0) { hammerMode = !hammerMode; sfx.tap(); updateHUD(); }

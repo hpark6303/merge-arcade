@@ -243,21 +243,13 @@
     /* Bottom Dock */
     .tray-dock {
       position: relative; z-index: 10; flex: 0 0 auto;
-      padding: 6px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+      padding: 8px 16px calc(20px + env(safe-area-inset-bottom, 0px));
     }
-    .dock-tools { display: flex; align-items: center; justify-content: flex-end; margin-bottom: 8px; }
-    .reroll-btn {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px;
-      border: 1.5px solid rgba(186,230,253,0.6);
-      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-      box-shadow: 0 4px 0 #075985, inset 0 1.5px 0 rgba(255,255,255,0.45);
-      color: #fff; font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer;
+    .tray-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; height: 104px; }
+    #dragOverlay {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 45; display: block;
     }
-    .reroll-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #075985; }
-    .reroll-btn.urgent { background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%); border-color: #fecdd3; box-shadow: 0 4px 0 #881337; animation: pillBounce 0.85s ease-in-out infinite; }
-    .reroll-btn:disabled { opacity: 0.35; cursor: default; filter: grayscale(0.5); }
-
-    .tray-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; height: 94px; }
     .piece-slot {
       position: relative; border-radius: 20px;
       background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(16,29,78,0.48) 100%);
@@ -320,10 +312,6 @@
     }
     .btn-noads:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(10,18,52,0.75); }
     .btn-noads.owned { opacity: 0.72; border-color: rgba(74,222,128,0.55); color: #86efac; pointer-events: none; }
-    .reroll-btn.ad-refill {
-      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-      border-color: #fef08a; box-shadow: 0 4px 0 #92400e; color: #ffffff;
-    }
     .btn-ghost { background: transparent; border: none; color: #bfdbfe; font-family: inherit; font-size: 13px; font-weight: 800; padding: 6px; cursor: pointer; letter-spacing: 0.04em; }
     .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @keyframes pillBounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
@@ -410,16 +398,16 @@
       </main>
 
       <section class="tray-dock">
-        <div class="dock-tools">
-          <button id="btnReroll" type="button" class="reroll-btn">🔄 <span id="rerollCnt">1</span></button>
-        </div>
         <div class="tray-grid">
-          <div class="piece-slot" data-slot="0"><canvas width="120" height="94"></canvas></div>
-          <div class="piece-slot" data-slot="1"><canvas width="120" height="94"></canvas></div>
-          <div class="piece-slot" data-slot="2"><canvas width="120" height="94"></canvas></div>
+          <div class="piece-slot" data-slot="0"><canvas width="120" height="104"></canvas></div>
+          <div class="piece-slot" data-slot="1"><canvas width="120" height="104"></canvas></div>
+          <div class="piece-slot" data-slot="2"><canvas width="120" height="104"></canvas></div>
         </div>
       </section>
     </section>
+
+    <!-- Full-screen Floating Drag Overlay (piece stays 100% visible from tray -> board!) -->
+    <canvas id="dragOverlay"></canvas>
 
     <!-- ==================== MODALS ==================== -->
     <!-- Pause / Settings -->
@@ -556,10 +544,19 @@
       return { lv, moves: moves + 2, goals: [{ type: 'cycle', target: Math.min(4, 2 + Math.floor(lv / 12)) }, { type: 'gem', target: Math.min(4, 2 + Math.floor(lv / 10)) }] };
     });
 
-    // Calibrated Play-Store-Safe Adaptive Flow Engine (Target Classic avg: ~45 moves / 3.5 min)
+    // Calibrated Play-Store-Safe Adaptive Flow Engine (Rich 1/2/3/4-cell blocks right from Turn 1!)
     const SHAPES_1 = [[[0,0]]];
     const SHAPES_2 = [[[0,0],[0,1]], [[0,0],[1,0]]];
-    const SHAPES_3 = [[[0,0],[0,1],[1,0]], [[0,0],[0,1],[1,1]], [[0,0],[1,0],[1,1]], [[0,1],[1,0],[1,1]]];
+    const SHAPES_3 = [
+      [[0,0],[0,1],[1,0]], [[0,0],[0,1],[1,1]], [[0,0],[1,0],[1,1]], [[0,1],[1,0],[1,1]],
+      [[0,0],[0,1],[0,2]], [[0,0],[1,0],[2,0]]
+    ];
+    const SHAPES_4 = [
+      [[0,0],[0,1],[1,0],[1,1]],
+      [[0,0],[0,1],[0,2],[1,1]], [[0,1],[1,0],[1,1],[1,2]],
+      [[0,0],[0,1],[1,1],[1,2]], [[0,1],[0,2],[1,0],[1,1]],
+      [[0,0],[1,0],[2,0],[2,1]], [[0,1],[1,1],[2,1],[2,0]]
+    ];
 
     class FlowDirector {
       constructor() { this.recentLosses = 0; this.stageFails = {}; this.turnsSinceClear = 0; }
@@ -651,8 +648,8 @@
     let armedGroups = [], pairBadges = [], previewTrashIds = new Set();
     let tray = [null, null, null];
     let score = 0, displayScore = 0, maxNodeVal = 4, combo = 0, comboBuffer = 0, maxCombo = 0;
-    let awakenCount = 0, wildPct = 0, pendingWild = false, rerolls = 1, revivedOnce = false;
-    let unlockedTier2 = false, unlockedTier3 = false, runStartBest = 0, pbHotAnnounced = false, adBoostersUsed = 0;
+    let awakenCount = 0, wildPct = 0, pendingWild = false, revivedOnce = false;
+    let runStartBest = 0, pbHotAnnounced = false;
     let isNewBest = false, isGameOver = false, isBusy = false, selectedSlot = -1;
     const isPbPeakZone = () => mode === 'classic' && runStartBest >= 300 && score >= runStartBest * 0.85;
     let onboardStage = 2; // 0: drop onto corner, 1: tap/swipe loop, 2: off
@@ -666,20 +663,21 @@
     const boardTray = document.getElementById('boardTray');
     const canvas = document.getElementById('boardCanvas');
     const ctx = canvas.getContext('2d');
+    const dragCanvas = document.getElementById('dragOverlay');
+    const dragCtx = dragCanvas.getContext('2d');
     const slotEls = Array.from(document.querySelectorAll('.piece-slot'));
     const scoreEl = document.getElementById('scoreVal');
     const goalBar = document.getElementById('goalBar');
     const wildFill = document.getElementById('wildFill');
     const comboBadge = document.getElementById('comboBadge');
-    const btnReroll = document.getElementById('btnReroll');
-    const rerollCnt = document.getElementById('rerollCnt');
 
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let canvasW = 340, canvasH = 340, cellSize = 82, originX = 46, originY = 46;
+    let dragW = 390, dragH = 800;
 
     const pointer = {
       active: false, id: null, mode: null, startX: 0, startY: 0, moved: false,
-      x: 0, y: 0, prevX: 0, prevY: 0, isTouch: false,
+      x: 0, y: 0, screenX: 0, screenY: 0, prevX: 0, prevY: 0, isTouch: false,
       slotIdx: -1, snapMatch: null, previewInfo: null, trail: []
     };
 
@@ -696,6 +694,7 @@
 
     function showScreen(name) {
       curScreen = name;
+      dragCtx.clearRect(0, 0, dragCanvas.width, dragCanvas.height);
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById(`${name}Screen`).classList.add('active');
       document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
@@ -761,6 +760,11 @@
       originX = (canvasW - cellSize * (GRID - 1)) / 2;
       originY = (canvasH - cellSize * (GRID - 1)) / 2;
       for (const n of nodes) { n.x = originX + n.c * cellSize; n.y = originY + n.r * cellSize; }
+      const appRect = appEl.getBoundingClientRect();
+      if (appRect.width > 50 && appRect.height > 50) {
+        dragW = Math.floor(appRect.width); dragH = Math.floor(appRect.height);
+        dragCanvas.width = Math.floor(dragW * dpr); dragCanvas.height = Math.floor(dragH * dpr);
+      }
       recomputeGroupGeometry();
     }
 
@@ -863,7 +867,7 @@
 
       // Save Classic progress seamlessly
       if (mode === 'classic' && !isGameOver) {
-        profile.classicSave = { vals, tray, score, maxNodeVal, combo, comboBuffer, maxCombo, awakenCount, wildPct, pendingWild, rerolls, revivedOnce, unlockedTier2, unlockedTier3, runStartBest, pbHotAnnounced, adBoostersUsed };
+        profile.classicSave = { vals, tray, score, maxNodeVal, combo, comboBuffer, maxCombo, awakenCount, wildPct, pendingWild, revivedOnce, runStartBest, pbHotAnnounced };
         persistProfile();
       }
       updateHUD();
@@ -923,12 +927,6 @@
       const anyRem = tray.some(p => p && !p.used);
       const isDanger = armedGroups.length === 0 && !isBusy && (emptyCount <= 3 || (anyRem && !anyFits) || (mode === 'adventure' && movesLeft <= 3));
       appEl.classList.toggle('danger', isDanger && !isGameOver && curScreen === 'game');
-
-      const canAdRefill = rerolls <= 0 && adBoostersUsed < 2;
-      rerollCnt.textContent = canAdRefill ? '▶' : rerolls;
-      btnReroll.disabled = (rerolls <= 0 && !canAdRefill) || isGameOver || isBusy;
-      btnReroll.classList.toggle('ad-refill', canAdRefill && !isGameOver);
-      btnReroll.classList.toggle('urgent', isDanger && (rerolls > 0 || canAdRefill));
     }
 
     function addGoalProgress(type, amount = 1, val = 0) {
@@ -1028,7 +1026,6 @@
       const anyRemaining = tray.some(p => p && !p.used);
       const anyPlayable = tray.some(p => p && !p.used && canFitAnywhere(p));
       if (anyRemaining && !anyPlayable) {
-        if (rerolls > 0) { updateHUD(); return; }
         openReviveOrGameOver();
       }
     }
@@ -1111,8 +1108,6 @@
             }
             jn.val = 0; swept++;
           }
-          // Recharge Reroll once every 3 Golden Cycles (max 1 held) for crisp playtime!
-          if (awakenCount % 3 === 0 && rerolls < 1) rerolls++;
         }
         addGoalProgress('reach', 1, newVal);
         if (gemsCollected > 0) addGoalProgress('gem', gemsCollected);
@@ -1220,41 +1215,61 @@
       }
       return null;
     }
-    function pickShapeForCurrentTier() {
+    function pickShapeForCurrentTier(has4InTray) {
       const r = rng();
       if (mode === 'classic') {
-        if (score >= 1800) {
-          if (!unlockedTier3) { unlockedTier3 = true; showToast('L-BLOCKS UNLOCKED!'); }
-          if (r < 0.45) return SHAPES_3[Math.floor(rng() * SHAPES_3.length)];
-        }
-        if (score >= 600) {
-          if (!unlockedTier2) { unlockedTier2 = true; showToast('2×1 BLOCKS UNLOCKED!'); }
-          if (r < 0.55) return SHAPES_2[Math.floor(rng() * SHAPES_2.length)];
-        }
-        return SHAPES_1[0];
+        // Exciting 2, 3, and 4-cell polyominoes right from Turn 1! (Max one 4-cell block per tray)
+        const w = score < 500
+          ? [0.16, 0.38, 0.32, has4InTray ? 0 : 0.14]
+          : (score < 1500
+            ? [0.10, 0.32, 0.38, has4InTray ? 0 : 0.20]
+            : [0.08, 0.24, 0.40, has4InTray ? 0 : 0.28]);
+        const sum = w[0] + w[1] + w[2] + w[3];
+        const x = r * sum;
+        if (x < w[0]) return SHAPES_1[0];
+        if (x < w[0] + w[1]) return SHAPES_2[Math.floor(rng() * SHAPES_2.length)];
+        if (x < w[0] + w[1] + w[2]) return SHAPES_3[Math.floor(rng() * SHAPES_3.length)];
+        return SHAPES_4[Math.floor(rng() * SHAPES_4.length)];
       } else {
         const lv = curLevelCfg ? curLevelCfg.lv : 1;
-        if (lv >= 16 && r < 0.25) return SHAPES_3[Math.floor(rng() * SHAPES_3.length)];
-        if (lv >= 7 && r < 0.35) return SHAPES_2[Math.floor(rng() * SHAPES_2.length)];
+        if (lv >= 3 && !has4InTray && r < Math.min(0.26, 0.12 + lv * 0.008)) return SHAPES_4[Math.floor(rng() * SHAPES_4.length)];
+        if (lv >= 2 && r < 0.56) return SHAPES_3[Math.floor(rng() * SHAPES_3.length)];
+        if (lv >= 2 && r < 0.88) return SHAPES_2[Math.floor(rng() * SHAPES_2.length)];
         return SHAPES_1[0];
       }
+    }
+    function buildShapePiece(shape, baseVal = null) {
+      const v0 = baseVal || pickVal();
+      const cells = shape.map(([dr, dc], idx) => ({
+        dr, dc,
+        val: (idx === 0 || rng() < 0.76) ? v0 : pickVal()
+      }));
+      return makePiece(cells);
     }
     function refillTray(forceClutch = false) {
       const fillRatio = nodes.filter(n => n.val > 0).length / N;
       const next = [null, null, null];
+      let has4 = false;
       if (pendingWild) { pendingWild = false; next[0] = makePiece([{ dr: 0, dc: 0, val: WILD_VAL }], true); }
       else if (forceClutch || rng() < flow.clutchChance(fillRatio, score, mode, curLevelCfg ? curLevelCfg.lv : 0, isPbPeakZone())) {
-        const cv = findClutchVal(); if (cv) next[0] = makePiece([{ dr: 0, dc: 0, val: cv }]);
+        const cv = findClutchVal();
+        if (cv) {
+          // Clutch piece can be a 2-cell pair when board is roomy so even assists feel punchy!
+          const usePair = fillRatio < 0.55 && rng() < 0.55;
+          const sh = usePair ? SHAPES_2[Math.floor(rng() * SHAPES_2.length)] : SHAPES_1[0];
+          next[0] = buildShapePiece(sh, cv);
+        }
       }
       for (let i = 0; i < 3; i++) {
         if (next[i]) continue;
-        const shape = pickShapeForCurrentTier();
-        const v0 = pickVal();
-        const cells = shape.map(([dr, dc], idx) => ({
-          dr, dc,
-          val: (idx === 0 || (idx === 1 && rng() < 0.52)) ? v0 : pickVal()
-        }));
-        next[i] = makePiece(cells);
+        const shape = pickShapeForCurrentTier(has4);
+        if (shape.length >= 4) has4 = true;
+        next[i] = buildShapePiece(shape);
+      }
+      // Early-game fairness safety: guarantee at least one piece fits while score < 250 or forceClutch
+      if ((forceClutch || (mode === 'classic' && score < 250)) && !next.some(canFitAnywhere)) {
+        const playable = [...SHAPES_2, ...SHAPES_1].filter(s => canFitAnywhere(buildShapePiece(s)));
+        if (playable.length) next[0] = buildShapePiece(playable[Math.floor(rng() * playable.length)]);
       }
       for (let i = 2; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [next[i], next[j]] = [next[j], next[i]]; }
       tray = next; selectedSlot = -1;
@@ -1372,7 +1387,7 @@
             }
           }
           pctx.restore();
-          const rad = p.cells.length === 3 ? 14.5 : 16.5;
+          const rad = p.cells.length >= 4 ? 12.5 : (p.cells.length === 3 ? 14.5 : 16.5);
           pts.forEach(pt => draw3DChip(pctx, pt.x, pt.y, pt.val, rad));
         }
       });
@@ -1380,6 +1395,7 @@
 
     // Input Handling
     function getPt(cx, cy) { const r = canvas.getBoundingClientRect(); return { x: cx - r.left, y: cy - r.top }; }
+    function getAppPt(cx, cy) { const r = appEl.getBoundingClientRect(); return { x: cx - r.left, y: cy - r.top }; }
     function findClosestSnap(piece, px, py) {
       let best = null, bd = cellSize * 1.05;
       for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
@@ -1420,11 +1436,14 @@
         sfx.unlock(); if (curScreen !== 'game' || isGameOver || isBusy) return;
         const p = tray[idx]; if (!p || p.used) return;
         ev.preventDefault();
+        const liftY = ev.pointerType === 'touch' ? 72 : 0;
         const pt = getPt(ev.clientX, ev.clientY);
+        const apt = getAppPt(ev.clientX, ev.clientY);
         pointer.active = true; pointer.id = ev.pointerId; pointer.mode = 'DRAG';
         pointer.slotIdx = idx; pointer.isTouch = ev.pointerType === 'touch';
         pointer.startX = ev.clientX; pointer.startY = ev.clientY; pointer.moved = false;
-        pointer.x = pt.x; pointer.y = pt.y - (pointer.isTouch ? 58 : 0);
+        pointer.x = pt.x; pointer.y = pt.y - liftY;
+        pointer.screenX = apt.x; pointer.screenY = apt.y - liftY;
         pointer.snapMatch = findClosestSnap(p, pointer.x, pointer.y);
         updateHoverPreview(); slotEl.classList.add('dragging'); sfx.tap();
       });
@@ -1451,8 +1470,11 @@
       ev.preventDefault();
       const pt = getPt(ev.clientX, ev.clientY);
       if (pointer.mode === 'DRAG') {
+        const liftY = pointer.isTouch ? 72 : 0;
+        const apt = getAppPt(ev.clientX, ev.clientY);
         if (Math.hypot(ev.clientX - pointer.startX, ev.clientY - pointer.startY) > 10) pointer.moved = true;
-        pointer.x = pt.x; pointer.y = pt.y - (pointer.isTouch ? 58 : 0);
+        pointer.x = pt.x; pointer.y = pt.y - liftY;
+        pointer.screenX = apt.x; pointer.screenY = apt.y - liftY;
         pointer.snapMatch = findClosestSnap(tray[pointer.slotIdx], pointer.x, pointer.y);
         updateHoverPreview();
       } else if (pointer.mode === 'STRUM') {
@@ -1623,13 +1645,13 @@
           ctx.fillText(txt, 0, -0.5); ctx.restore();
         }
 
-        // 8) Drag Ghost Preview + Suction + Multi-Cell Floating Drag Piece
+        // 8) Board Snap Ghost Preview + Suction (floating piece draws on full-app #dragOverlay!)
         if (pointer.active && pointer.mode === 'DRAG' && pointer.snapMatch && pointer.previewInfo) {
           const pv = pointer.previewInfo;
           for (const pl of pv.resolved) {
             const n = nodes[pl.id];
             draw3DChip(ctx, n.x, n.y, pl.val, chipR * 0.96, {
-              alpha: 0.85,
+              alpha: 0.48,
               borderCol: pv.grp ? (pv.grp.isCycle ? '#fef08a' : '#bae6fd') : '#6ee7b7',
               glowColor: pv.grp ? (pv.grp.isCycle ? '#facc15' : '#38bdf8') : '#34d399'
             });
@@ -1639,23 +1661,39 @@
           const t = 1 - Math.pow(1 - Math.min(1, s.progress), 3);
           draw3DChip(ctx, s.fromX + (s.toX - s.fromX) * t, s.fromY + (s.toY - s.fromY) * t, s.val, chipR * (1 - t * 0.25), { alpha: 1 - t * 0.22 });
         }
-        if (pointer.active && pointer.mode === 'DRAG' && !pointer.snapMatch) {
+
+        // Full-Screen Floating Piece Overlay (always visible from bottom tray -> gap -> board!)
+        dragCtx.save();
+        dragCtx.scale(dpr, dpr);
+        dragCtx.clearRect(0, 0, dragW, dragH);
+        if (pointer.active && pointer.mode === 'DRAG') {
           const p = tray[pointer.slotIdx];
           if (p) {
             let ar = 0, ac = 0;
             for (const pt of p.cells) { ar += pt.dr; ac += pt.dc; }
             ar /= p.cells.length; ac /= p.cells.length;
-            const pts = p.cells.map(pt => ({ x: pointer.x + (pt.dc - ac) * cellSize, y: pointer.y + (pt.dr - ar) * cellSize, val: pt.val }));
-            ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+            const pts = p.cells.map(pt => ({
+              x: pointer.screenX + (pt.dc - ac) * cellSize,
+              y: pointer.screenY + (pt.dr - ar) * cellSize,
+              val: pt.val
+            }));
+            dragCtx.save();
+            dragCtx.strokeStyle = 'rgba(255,255,255,0.72)';
+            dragCtx.lineWidth = 8; dragCtx.lineCap = 'round';
             for (let i = 0; i < p.cells.length; i++) for (let j = i + 1; j < p.cells.length; j++) {
               if (Math.abs(p.cells[i].dr - p.cells[j].dr) + Math.abs(p.cells[i].dc - p.cells[j].dc) === 1) {
-                ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke();
+                dragCtx.beginPath(); dragCtx.moveTo(pts[i].x, pts[i].y); dragCtx.lineTo(pts[j].x, pts[j].y); dragCtx.stroke();
               }
             }
-            ctx.restore();
-            pts.forEach(pt => draw3DChip(ctx, pt.x, pt.y, pt.val, chipR * 0.94, { alpha: 0.95 }));
+            dragCtx.restore();
+            const isSnap = !!pointer.snapMatch;
+            pts.forEach(pt => draw3DChip(dragCtx, pt.x, pt.y, pt.val, chipR * (isSnap ? 0.96 : 1.02), {
+              alpha: 0.96,
+              glowColor: isSnap ? '#fef08a' : 'rgba(56,189,248,0.65)'
+            }));
           }
         }
+        dragCtx.restore();
 
         // 9) FX
         for (const b of bolts) {
@@ -1700,9 +1738,10 @@
     // Mode Starters
     function resetRunVars() {
       clearTimers();
-      score = 0; displayScore = 0; maxNodeVal = 4; combo = 0; comboBuffer = 0; maxCombo = 0;
-      awakenCount = 0; wildPct = 0; pendingWild = false; rerolls = 1; revivedOnce = false;
-      unlockedTier2 = false; unlockedTier3 = false; runStartBest = profile.best; pbHotAnnounced = false; adBoostersUsed = 0;
+      dragCtx.clearRect(0, 0, dragCanvas.width, dragCanvas.height);
+      score = 0; displayScore = 0; maxNodeVal = 8; combo = 0; comboBuffer = 0; maxCombo = 0;
+      awakenCount = 0; wildPct = 0; pendingWild = false; revivedOnce = false;
+      runStartBest = profile.best; pbHotAnnounced = false;
       isNewBest = false; isGameOver = false; isBusy = false; selectedSlot = -1; onboardStage = 2;
       suctions = []; bolts = []; particles = []; shockwaves = []; floatTexts = [];
     }
@@ -1713,15 +1752,17 @@
       if (resume && profile.classicSave && Array.isArray(profile.classicSave.vals) && Array.isArray(profile.classicSave.tray) && profile.classicSave.tray.every(p => !p || Array.isArray(p.cells))) {
         const s = profile.classicSave;
         s.vals.forEach((v, i) => { nodes[i].val = v; });
-        tray = s.tray; score = s.score || 0; displayScore = score; maxNodeVal = s.maxNodeVal || 4;
+        tray = s.tray; score = s.score || 0; displayScore = score; maxNodeVal = s.maxNodeVal || 8;
         combo = s.combo || 0; comboBuffer = s.comboBuffer || 0; maxCombo = s.maxCombo || 0;
         awakenCount = s.awakenCount || 0; wildPct = s.wildPct || 0; pendingWild = !!s.pendingWild;
-        rerolls = s.rerolls ?? 1; revivedOnce = !!s.revivedOnce;
-        unlockedTier2 = !!s.unlockedTier2; unlockedTier3 = !!s.unlockedTier3;
-        runStartBest = s.runStartBest ?? profile.best; pbHotAnnounced = !!s.pbHotAnnounced; adBoostersUsed = s.adBoostersUsed || 0;
+        revivedOnce = !!s.revivedOnce;
+        runStartBest = s.runStartBest ?? profile.best; pbHotAnnounced = !!s.pbHotAnnounced;
         syncGraph(); renderTray(); return;
       }
-      nodes[5].val = 2; nodes[6].val = 2; nodes[9].val = 4; nodes[10].val = 4;
+      // Spicy opening board with instant 2/3 & 2x2 Cycle setup potential on Turn 1!
+      nodes[1].val = 2; nodes[5].val = 2;
+      nodes[6].val = 4; nodes[10].val = 4;
+      nodes[9].val = 8;
       syncGraph(); refillTray();
     }
 
@@ -1759,7 +1800,6 @@
       const occupied = nodes.filter(n => n.val > 0 && !n.gem).sort((a, b) => a.val - b.val).slice(0, 4);
       occupied.forEach(n => { n.val = 0; shockwaves.push({ x: n.x, y: n.y, r: 10, maxR: cellSize * 1.1, life: 1, color: '#4ade80' }); });
       if (mode === 'adventure') movesLeft += 6;
-      rerolls = Math.max(rerolls, 1);
       syncGraph(); refillTray(true);
       floatTexts.push({ x: canvasW / 2, y: canvasH / 2, text: 'REVIVED!', color: '#4ade80', life: 1.4 });
       sfx.win(); vib([20, 20, 30]);
@@ -1817,18 +1857,6 @@
       }, () => showToast('NO PURCHASES FOUND'));
     });
 
-    btnReroll.addEventListener('click', () => {
-      sfx.unlock(); if (isGameOver || isBusy) return;
-      if (rerolls > 0) {
-        rerolls--; sfx.tap(); vib(15); refillTray(true); checkEndConditions();
-      } else if (adBoostersUsed < 2) {
-        window.StoreBridge.showRewardedAd('reroll_refill', () => {
-          adBoostersUsed++; sfx.tap(); vib(18); refillTray(true);
-          floatTexts.push({ x: canvasW / 2, y: canvasH - 34, text: 'REROLL!', color: '#fef08a', life: 1.1 });
-          checkEndConditions();
-        }, () => {});
-      }
-    });
     document.getElementById('btnRevive').addEventListener('click', () => {
       sfx.unlock(); window.StoreBridge.showRewardedAd('revive', performRevive, finalizeGameOver);
     });
