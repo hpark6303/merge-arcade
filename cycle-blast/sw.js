@@ -1,4 +1,4 @@
-const CACHE = 'cycle-blast-v5';
+const CACHE = 'cycle-blast-v6';
 const ASSETS = ['./', './index.html', './manifest.json', './native-bridge.js', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
