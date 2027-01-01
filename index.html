@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#2844a3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Merge Arcade" />
+  <meta name="apple-mobile-web-app-title" content="Blast Arcade" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="MERGE ARCADE — Pluck & Link" />
-  <meta property="og:description" content="Play MERGE PLUCK (4x4 Cycle Blast) & MERGE LINK (5x5 Loop Survival) right on your phone!" />
+  <meta property="og:title" content="CYCLE BLAST & LINK BLAST" />
+  <meta property="og:description" content="Play CYCLE BLAST (4x4 Cycle) & LINK BLAST (5x5 2248 Loop) right on your phone!" />
   <meta property="og:url" content="https://hpark6303.github.io/merge-arcade/" />
-  <meta property="og:image" content="https://hpark6303.github.io/merge-arcade/merge-pluck/icon-512.png" />
+  <meta property="og:image" content="https://hpark6303.github.io/merge-arcade/cycle-blast/icon-512.png" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" sizes="180x180" href="merge-pluck/icon-180.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="merge-pluck/icon-192.png" />
-  <title>MERGE ARCADE</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="cycle-blast/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="cycle-blast/icon-192.png" />
+  <title>BLAST ARCADE</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -121,15 +121,15 @@
     </div>
 
     <header class="hero">
-      <div class="title">MERGE <span class="gold">ARCADE</span></div>
+      <div class="title">BLAST <span class="gold">ARCADE</span></div>
     </header>
 
     <section class="cards">
       <article class="card">
         <div class="card-head">
-          <img class="app-icon" src="merge-pluck/icon-192.png" alt="Merge Pluck" />
+          <img class="app-icon" src="cycle-blast/icon-192.png" alt="Cycle Blast" />
           <div class="card-meta">
-            <div class="card-name">MERGE PLUCK</div>
+            <div class="card-name">CYCLE BLAST</div>
             <div class="card-tags">
               <span class="tag">4×4 GRID</span>
               <span class="tag">⚡ 2×2 CYCLE</span>
@@ -138,16 +138,16 @@
           </div>
         </div>
         <div class="card-actions">
-          <a class="btn-play orange" href="./merge-pluck/">▶ PLAY</a>
-          <button class="btn-share" data-game="pluck" aria-label="Share Merge Pluck">📤</button>
+          <a class="btn-play orange" href="./cycle-blast/">▶ PLAY</a>
+          <button class="btn-share" data-game="cycle" aria-label="Share Cycle Blast">📤</button>
         </div>
       </article>
 
       <article class="card">
         <div class="card-head">
-          <img class="app-icon" src="merge-link/icon-192.png" alt="Merge Link" />
+          <img class="app-icon" src="link-blast/icon-192.png" alt="Link Blast" />
           <div class="card-meta">
-            <div class="card-name">MERGE LINK</div>
+            <div class="card-name">LINK BLAST</div>
             <div class="card-tags">
               <span class="tag">5×5 GRID</span>
               <span class="tag">🔗 2248 LOOP</span>
@@ -156,8 +156,8 @@
           </div>
         </div>
         <div class="card-actions">
-          <a class="btn-play green" href="./merge-link/">▶ PLAY</a>
-          <button class="btn-share" data-game="link" aria-label="Share Merge Link">📤</button>
+          <a class="btn-play green" href="./link-blast/">▶ PLAY</a>
+          <button class="btn-share" data-game="link" aria-label="Share Link Blast">📤</button>
         </div>
       </article>
     </section>
@@ -168,7 +168,7 @@
         Open a game → iPhone Safari: Share (□↑) → <b>Add to Home Screen</b><br/>
         Android Chrome: Menu (⋮) → <b>Install App</b>
       </div>
-      <button id="btnInstallHub" class="btn-install" type="button">📲 INSTALL MERGE ARCADE</button>
+      <button id="btnInstallHub" class="btn-install" type="button">📲 INSTALL BLAST ARCADE</button>
     </footer>
   </main>
 
@@ -188,15 +188,15 @@
     }
     const base = location.href.replace(/index\.html$/, '').replace(/\/?$/, '/');
     document.getElementById('btnShareHub').addEventListener('click', () => {
-      doShare('MERGE ARCADE', 'Play MERGE PLUCK & MERGE LINK on your phone!', base);
+      doShare('BLAST ARCADE', 'Play CYCLE BLAST & LINK BLAST on your phone!', base);
     });
     document.querySelectorAll('.btn-share').forEach(btn => {
       btn.addEventListener('click', () => {
-        const isPluck = btn.dataset.game === 'pluck';
+        const isCycle = btn.dataset.game === 'cycle';
         doShare(
-          isPluck ? 'MERGE PLUCK' : 'MERGE LINK',
-          isPluck ? 'MERGE PLUCK ⚡ Beat my score!' : 'MERGE LINK 🔗 Beat my score!',
-          base + (isPluck ? 'merge-pluck/' : 'merge-link/')
+          isCycle ? 'CYCLE BLAST' : 'LINK BLAST',
+          isCycle ? 'CYCLE BLAST ⚡ Beat my score!' : 'LINK BLAST 🔗 Beat my score!',
+          base + (isCycle ? 'cycle-blast/' : 'link-blast/')
         );
       });
     });

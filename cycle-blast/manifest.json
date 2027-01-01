@@ -1,7 +1,7 @@
 {
-  "name": "Merge Link",
-  "short_name": "Merge Link",
-  "description": "5x5 one-gesture 2248 ladder & closed-loop puzzle.",
+  "name": "Cycle Blast",
+  "short_name": "Cycle Blast",
+  "description": "4x4 tactile number merge & golden cycle blast puzzle.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
