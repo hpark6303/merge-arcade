@@ -1,0 +1,15 @@
+{
+  "name": "Merge Arcade",
+  "short_name": "Merge Arcade",
+  "description": "Play MERGE PLUCK & MERGE LINK mobile puzzle apps.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#182b70",
+  "theme_color": "#2844a3",
+  "icons": [
+    { "src": "merge-pluck/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "merge-pluck/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
