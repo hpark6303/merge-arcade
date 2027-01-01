@@ -399,9 +399,9 @@
 
       <section class="tray-dock">
         <div class="tray-grid">
-          <div class="piece-slot" data-slot="0"><canvas width="120" height="104"></canvas></div>
-          <div class="piece-slot" data-slot="1"><canvas width="120" height="104"></canvas></div>
-          <div class="piece-slot" data-slot="2"><canvas width="120" height="104"></canvas></div>
+          <div class="piece-slot" data-slot="0"><canvas></canvas></div>
+          <div class="piece-slot" data-slot="1"><canvas></canvas></div>
+          <div class="piece-slot" data-slot="2"><canvas></canvas></div>
         </div>
       </section>
     </section>
@@ -671,7 +671,7 @@
     const wildFill = document.getElementById('wildFill');
     const comboBadge = document.getElementById('comboBadge');
 
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 3);
     let canvasW = 340, canvasH = 340, cellSize = 82, originX = 46, originY = 46;
     let dragW = 390, dragH = 800;
 
@@ -750,7 +750,7 @@
     function updateLayout() {
       const rect = boardTray.getBoundingClientRect();
       if (rect.width < 50) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
       const inner = Math.max(220, Math.floor(rect.width - 22));
       canvasW = inner; canvasH = inner;
       canvas.width = Math.floor(canvasW * dpr); canvas.height = Math.floor(canvasH * dpr);
@@ -766,6 +766,7 @@
         dragCanvas.width = Math.floor(dragW * dpr); dragCanvas.height = Math.floor(dragH * dpr);
       }
       recomputeGroupGeometry();
+      renderTray();
     }
 
     function analyzeBoardGroups(vals) {
@@ -1354,11 +1355,18 @@
     }
 
     function renderTray() {
+      const slotDpr = Math.min(window.devicePixelRatio || 1, 3);
       slotEls.forEach((slotEl, idx) => {
         const p = tray[idx];
         const pc = slotEl.querySelector('canvas');
+        const rect = slotEl.getBoundingClientRect();
+        const w = Math.max(96, Math.round(rect.width || 116));
+        const h = Math.max(88, Math.round(rect.height || 100));
+        const tw = Math.round(w * slotDpr), th = Math.round(h * slotDpr);
+        if (pc.width !== tw || pc.height !== th) { pc.width = tw; pc.height = th; }
         const pctx = pc.getContext('2d');
-        const w = pc.width, h = pc.height;
+        pctx.setTransform(slotDpr, 0, 0, slotDpr, 0, 0);
+        pctx.imageSmoothingEnabled = true;
         pctx.clearRect(0, 0, w, h);
         slotEl.classList.remove('used', 'selected', 'wild-slot', 'unplayable');
         if (!p || p.used) { slotEl.classList.add('used'); return; }
@@ -1367,27 +1375,27 @@
         if (!canFitAnywhere(p)) slotEl.classList.add('unplayable');
 
         if (p.cells.length === 1) {
-          draw3DChip(pctx, w / 2, h / 2 - 2, p.cells[0].val, 22);
+          draw3DChip(pctx, w / 2, h / 2 - 2, p.cells[0].val, Math.min(23, Math.min(w, h) * 0.23));
         } else {
           let minR = 9, maxR = -9, minC = 9, maxC = -9;
           for (const pt of p.cells) {
             if (pt.dr < minR) minR = pt.dr; if (pt.dr > maxR) maxR = pt.dr;
             if (pt.dc < minC) minC = pt.dc; if (pt.dc > maxC) maxC = pt.dc;
           }
-          const spanR = Math.max(1, maxR - minR), spanC = Math.max(1, maxC - minC);
-          const step = Math.min(36, (w - 44) / spanC, (h - 38) / spanR);
+          const cols = maxC - minC + 1, rows = maxR - minR + 1;
+          const step = Math.min(34, (w - 22) / cols, (h - 20) / rows);
+          const rad = Math.min(17, Math.max(10.5, step * 0.43));
           const ox = w / 2 - ((minC + maxC) / 2) * step;
           const oy = h / 2 - 2 - ((minR + maxR) / 2) * step;
           const pts = p.cells.map(pt => ({ x: ox + pt.dc * step, y: oy + pt.dr * step, val: pt.val }));
-          // Connecting subtle bar between orthogonal piece neighbors
-          pctx.save(); pctx.strokeStyle = 'rgba(191,219,254,0.55)'; pctx.lineWidth = 6; pctx.lineCap = 'round';
+          // Crisp connecting bar between orthogonal piece neighbors
+          pctx.save(); pctx.strokeStyle = 'rgba(191,219,254,0.62)'; pctx.lineWidth = Math.max(4.5, rad * 0.36); pctx.lineCap = 'round';
           for (let i = 0; i < p.cells.length; i++) for (let j = i + 1; j < p.cells.length; j++) {
             if (Math.abs(p.cells[i].dr - p.cells[j].dr) + Math.abs(p.cells[i].dc - p.cells[j].dc) === 1) {
-              pctx.beginPath(); pctx.moveTo(pts[i].x, pts[i].y + 2); pctx.lineTo(pts[j].x, pts[j].y + 2); pctx.stroke();
+              pctx.beginPath(); pctx.moveTo(pts[i].x, pts[i].y + 1.5); pctx.lineTo(pts[j].x, pts[j].y + 1.5); pctx.stroke();
             }
           }
           pctx.restore();
-          const rad = p.cells.length >= 4 ? 12.5 : (p.cells.length === 3 ? 14.5 : 16.5);
           pts.forEach(pt => draw3DChip(pctx, pt.x, pt.y, pt.val, rad));
         }
       });
