@@ -160,6 +160,24 @@
           <button class="btn-share" data-game="link" aria-label="Share Link Blast">📤</button>
         </div>
       </article>
+
+      <article class="card">
+        <div class="card-head">
+          <img class="app-icon" src="pulse-blast/icon-192.png" alt="Pulse Blast" />
+          <div class="card-meta">
+            <div class="card-name">PULSE BLAST</div>
+            <div class="card-tags">
+              <span class="tag">19-HEX</span>
+              <span class="tag">💥 DOMINO CHAIN</span>
+              <span class="tag">30 LEVELS</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-actions">
+          <a class="btn-play orange" style="background:linear-gradient(180deg,#2dd4bf 0%,#0d9488 55%,#0f766e 100%);border-color:#99f6e4;box-shadow:0 6px 0 #115e59;" href="./pulse-blast/">▶ PLAY</a>
+          <button class="btn-share" data-game="pulse" aria-label="Share Pulse Blast">📤</button>
+        </div>
+      </article>
     </section>
 
     <footer class="install-box">
@@ -192,12 +210,14 @@
     });
     document.querySelectorAll('.btn-share').forEach(btn => {
       btn.addEventListener('click', () => {
-        const isCycle = btn.dataset.game === 'cycle';
-        doShare(
-          isCycle ? 'CYCLE BLAST' : 'LINK BLAST',
-          isCycle ? 'CYCLE BLAST ⚡ Beat my score!' : 'LINK BLAST 🔗 Beat my score!',
-          base + (isCycle ? 'cycle-blast/' : 'link-blast/')
-        );
+        const g = btn.dataset.game;
+        const map = {
+          cycle: ['CYCLE BLAST', 'CYCLE BLAST ⚡ Beat my score!', 'cycle-blast/'],
+          link:  ['LINK BLAST',  'LINK BLAST 🔗 Beat my score!',  'link-blast/'],
+          pulse: ['PULSE BLAST', 'PULSE BLAST 💥 Domino chain puzzle!', 'pulse-blast/'],
+        };
+        const [t, txt, slug] = map[g] || map.cycle;
+        doShare(t, txt, base + slug);
       });
     });
 

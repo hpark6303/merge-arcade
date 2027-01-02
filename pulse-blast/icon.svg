@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="55%" stop-color="#0f4c5c"/>
+      <stop offset="100%" stop-color="#061b2c"/>
+    </linearGradient>
+    <radialGradient id="burst" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.72"/>
+      <stop offset="45%" stop-color="#f97316" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#061b2c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+    <linearGradient id="hexCyan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="hexAmber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fdba74"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="hexRose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#burst)"/>
+
+  <!-- Expanding Shockwave Rings -->
+  <circle cx="256" cy="256" r="202" fill="none" stroke="#5eead4" stroke-width="6" stroke-dasharray="18 14" opacity="0.55"/>
+  <circle cx="256" cy="256" r="146" fill="none" stroke="#fde047" stroke-width="8" opacity="0.72"/>
+
+  <!-- 3 Surrounding Honeycomb Petals (Top-Left: 3, Top-Right: 2, Bottom: 1) -->
+  <!-- Top-Left Hex (3) -->
+  <polygon points="146,84 206,118 206,188 146,222 86,188 86,118" fill="#075985" transform="translate(0,10)"/>
+  <polygon points="146,84 206,118 206,188 146,222 86,188 86,118" fill="url(#hexCyan)" stroke="#e0f2fe" stroke-width="7"/>
+  <text x="146" y="172" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="60" fill="#ffffff">3</text>
+
+  <!-- Top-Right Hex (2) -->
+  <polygon points="366,84 426,118 426,188 366,222 306,188 306,118" fill="#9a3412" transform="translate(0,10)"/>
+  <polygon points="366,84 426,118 426,188 366,222 306,188 306,118" fill="url(#hexAmber)" stroke="#ffedd5" stroke-width="7"/>
+  <text x="366" y="172" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="60" fill="#ffffff">2</text>
+
+  <!-- Bottom Hex (1) -->
+  <polygon points="256,312 316,346 316,416 256,450 196,416 196,346" fill="#9f1239" transform="translate(0,10)"/>
+  <polygon points="256,312 316,346 316,416 256,450 196,416 196,346" fill="url(#hexRose)" stroke="#fef08a" stroke-width="7"/>
+  <text x="256" y="400" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="60" fill="#ffffff">1</text>
+
+  <!-- Center Hero Exploding Pulse Core Hex -->
+  <polygon points="256,162 338,209 338,303 256,350 174,303 174,209" fill="#881337" transform="translate(0,12)"/>
+  <polygon points="256,162 338,209 338,303 256,350 174,303 174,209" fill="url(#core)" stroke="#ffffff" stroke-width="9"/>
+  <ellipse cx="228" cy="212" rx="34" ry="14" fill="rgba(255,255,255,0.45)" transform="rotate(-24 228 212)"/>
+  <text x="256" y="280" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="78" fill="#ffffff">⚡</text>
+</svg>
